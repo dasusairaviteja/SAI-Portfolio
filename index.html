@@ -193,6 +193,38 @@ footer{border-top:1px solid transparent;border-image:var(--grad) 1}
 ::-webkit-scrollbar{width:11px}::-webkit-scrollbar-track{background:#070b1d}::-webkit-scrollbar-thumb{background:linear-gradient(#22d3ee,#e879f9,#fbbf24);border-radius:99px}
 @media(max-width:760px){.section{padding:64px 0}.hero{padding:18px}.role-card,.expertise-cards li,.influence-card{border-radius:18px!important}}
 @media(prefers-reduced-motion:reduce){body:before,.character-halo,.brand span,h1 span,.section h2 em{animation:none}}
+
+/* ===== 3D WOW 2026 ===== */
+body{perspective:1400px}
+.hero{transform-style:preserve-3d}
+.hero-intro{transform:translateZ(45px)}
+.hero-focus{transform:translateZ(35px)}
+.character-stage{perspective:1200px;transform-style:preserve-3d}
+.character-frame{transform-style:preserve-3d;will-change:transform}
+.character-frame:before,.character-frame:after{content:"";position:absolute;border-radius:50%;pointer-events:none;transform:translateZ(-60px)}
+.character-frame:before{inset:8% 2%;border:1px solid rgba(34,211,238,.45);box-shadow:0 0 45px rgba(34,211,238,.25),inset 0 0 45px rgba(232,121,249,.18);animation:ringspin 16s linear infinite}
+.character-frame:after{inset:18% 12%;border:1px dashed rgba(232,121,249,.5);animation:ringspin 22s linear infinite reverse}
+@keyframes ringspin{from{transform:translateZ(-60px) rotateX(62deg) rotateZ(0)}to{transform:translateZ(-60px) rotateX(62deg) rotateZ(360deg)}}
+h1,.section h2{text-shadow:0 2px 0 rgba(34,211,238,.25),0 6px 24px rgba(129,140,248,.45),0 18px 50px rgba(0,0,0,.45)}
+.section-label{transform-style:preserve-3d}
+.projects,.expertise-cards,.influences-grid,.contact-options,.cert-grid,.publications-grid{perspective:1100px}
+.project,.expertise-cards li,.influence-card,.contact-option,.role-card,.contact-panel,.cert-grid li{transform-style:preserve-3d;position:relative}
+.project>*,.expertise-cards li>*,.influence-card>*,.contact-option>*{transform:translateZ(22px)}
+.project:after,.expertise-cards li:after,.influence-card:after,.contact-option:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.16),transparent 45%);opacity:0;transition:opacity .3s}
+.project:hover:after,.expertise-cards li:hover:after,.influence-card:hover:after,.contact-option:hover:after{opacity:1}
+.tilt3d{transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s!important;will-change:transform}
+.tilt3d.is-tilting{transition:transform .08s linear!important}
+.skill-list li{transform:translateZ(0);transition:transform .3s,box-shadow .3s}
+.skill-list li:hover{transform:translateY(-4px) rotateX(12deg);box-shadow:0 14px 28px rgba(34,211,238,.28)}
+.job{transition:transform .35s}
+.job:hover{transform:translateX(8px) translateZ(10px)}
+.contact-submit{transform-style:preserve-3d;box-shadow:0 18px 0 -8px rgba(2,6,23,.55),0 24px 45px rgba(129,140,248,.45)}
+.contact-submit:active{transform:translateY(4px)}
+.reveal3d{opacity:0;transform:perspective(1000px) rotateX(14deg) translateY(46px);transition:opacity .8s,transform .8s cubic-bezier(.2,.8,.2,1)}
+.reveal3d.in{opacity:1;transform:perspective(1000px) rotateX(0) translateY(0)}
+@media(max-width:760px){.hero-intro,.hero-focus{transform:none}.character-frame:before{inset:4% -4%}.reveal3d{transform:translateY(28px)}}
+@media(prefers-reduced-motion:reduce){.character-frame:before,.character-frame:after{animation:none}.reveal3d{opacity:1;transform:none;transition:none}.tilt3d{transform:none!important}}
+@media print{.character-frame:before,.character-frame:after{display:none}.reveal3d{opacity:1;transform:none}}
 </style>
 </head>
 <body id="top">
@@ -430,6 +462,16 @@ footer{border-top:1px solid transparent;border-image:var(--grad) 1}
   });
 })();
 
+</script>
+
+<script>
+(()=>{const fine=matchMedia('(hover:hover) and (pointer:fine)'),red=matchMedia('(prefers-reduced-motion: reduce)');
+const cards=document.querySelectorAll('.project,.expertise-cards li,.influence-card,.contact-option,.role-card');
+cards.forEach(c=>c.classList.add('tilt3d'));
+if(fine.matches&&!red.matches){cards.forEach(c=>{let raf=0;c.addEventListener('pointermove',e=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;c.style.setProperty('--mx',(x*100)+'%');c.style.setProperty('--my',(y*100)+'%');c.classList.add('is-tilting');c.style.transform=`perspective(950px) rotateX(${((.5-y)*9).toFixed(2)}deg) rotateY(${((x-.5)*11).toFixed(2)}deg) translateY(-7px) scale(1.015)`;});},{passive:true});c.addEventListener('pointerleave',()=>{c.classList.remove('is-tilting');c.style.transform='';});});}
+const els=document.querySelectorAll('.section-label,.project,.expertise-cards li,.influence-card,.contact-option,.job');
+if('IntersectionObserver' in window&&!red.matches){els.forEach(e=>e.classList.add('reveal3d'));const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.08});els.forEach(e=>io.observe(e));}
+})();
 </script>
 </body>
 </html>
