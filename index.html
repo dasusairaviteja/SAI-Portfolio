@@ -225,6 +225,20 @@ h1,.section h2{text-shadow:0 2px 0 rgba(34,211,238,.25),0 6px 24px rgba(129,140,
 @media(max-width:760px){.hero-intro,.hero-focus{transform:none}.character-frame:before{inset:4% -4%}.reveal3d{transform:translateY(28px)}}
 @media(prefers-reduced-motion:reduce){.character-frame:before,.character-frame:after{animation:none}.reveal3d{opacity:1;transform:none;transition:none}.tilt3d{transform:none!important}}
 @media print{.character-frame:before,.character-frame:after{display:none}.reveal3d{opacity:1;transform:none}}
+
+/* ===== Hero portrait: clean true-3D tilt + depth parallax (single image, no split/overlay) ===== */
+.character-stage{perspective:900px;perspective-origin:50% 42%;transform-style:preserve-3d}
+.character-halo{transform:translate3d(var(--halo-x,0px),var(--halo-y,0px),-110px) scale(1.06);will-change:transform}
+.character-frame{inset:0;transform-style:preserve-3d;transform:translate3d(var(--px,0px),calc(var(--scroll-y,0px) + var(--py,0px)),0) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));transform-origin:50% 62%;transition:none;will-change:transform}
+.character-frame:before,.character-frame:after{display:none!important;content:none!important}
+.character-float{transform-style:preserve-3d;animation:none}
+#hero-portrait{transform:translateZ(55px);transform-style:preserve-3d;backface-visibility:hidden;filter:drop-shadow(var(--shadow-x,0px) 26px 28px rgba(0,0,0,.42)) drop-shadow(0 0 22px rgba(138,72,211,.14));will-change:transform,filter}
+.character-caption{transform:translateZ(85px);pointer-events:none}
+.hero-intro{transform:translate3d(var(--intro-x,0px),var(--intro-y,0px),45px)}
+.hero-focus{transform:translate3d(var(--focus-x,0px),var(--focus-y,0px),35px)}
+@media(max-width:760px){.character-frame{inset:0}.hero-intro,.hero-focus{transform:none}}
+@media(prefers-reduced-motion:reduce){.character-frame,.character-halo,#hero-portrait,.character-caption{transform:none!important}}
+[data-motion-paused="true"] .character-halo,[data-motion-paused="true"] #hero-portrait{transform:none!important}
 </style>
 </head>
 <body id="top">
@@ -413,25 +427,41 @@ h1,.section h2{text-shadow:0 2px 0 rgba(34,211,238,.25),0 6px 24px rgba(129,140,
     if(stopped){
       frame.style.setProperty('--tilt-x','0deg');
       frame.style.setProperty('--tilt-y','0deg');
-      frame.style.setProperty('--scroll-y','0px');
+      frame.style.setProperty('--scroll-y','0px');frame.style.setProperty('--px','0px');frame.style.setProperty('--py','0px');stage.style.setProperty('--halo-x','0px');stage.style.setProperty('--halo-y','0px');
       active.forEach(animation=>animation.cancel());
     }
   }
   motionButton.hidden=false;
   motionButton.addEventListener('click',()=>{paused=!paused;syncMotion();});
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+  // Smooth true-3D tilt: portrait, halo and side copy move at different depths.
+  let tx=0,ty=0,cx=0,cy=0,raf3d=0;
+  function render3d(){
+    raf3d=0;
+    cx+=(tx-cx)*.075; cy+=(ty-cy)*.075;
+    if(Math.abs(tx-cx)<.0004&&Math.abs(ty-cy)<.0004){cx=tx;cy=ty;}
+    frame.style.setProperty('--tilt-x',(-cy*10).toFixed(2)+'deg');
+    frame.style.setProperty('--tilt-y',(cx*14).toFixed(2)+'deg');
+    frame.style.setProperty('--px',(cx*20).toFixed(1)+'px');
+    frame.style.setProperty('--py',(cy*12).toFixed(1)+'px');
+    frame.style.setProperty('--shadow-x',(-cx*26).toFixed(1)+'px');
+    stage.style.setProperty('--halo-x',(-cx*30).toFixed(1)+'px');
+    stage.style.setProperty('--halo-y',(-cy*18).toFixed(1)+'px');
+    hero.style.setProperty('--intro-x',(-cx*8).toFixed(1)+'px');
+    hero.style.setProperty('--intro-y',(-cy*5).toFixed(1)+'px');
+    hero.style.setProperty('--focus-x',(cx*7).toFixed(1)+'px');
+    hero.style.setProperty('--focus-y',(cy*5).toFixed(1)+'px');
+    if(cx!==tx||cy!==ty)raf3d=requestAnimationFrame(render3d);
+  }
+  function queue3d(){if(!raf3d)raf3d=requestAnimationFrame(render3d);}
   hero.addEventListener('pointermove',event=>{
     if(!canMove() || !finePointer.matches || event.pointerType==='touch')return;
     const box=hero.getBoundingClientRect();
-    const x=(event.clientX-box.left)/box.width-.5;
-    const y=(event.clientY-box.top)/box.height-.5;
-    frame.style.setProperty('--tilt-x',(-y*5).toFixed(2)+'deg');
-    frame.style.setProperty('--tilt-y',(x*8).toFixed(2)+'deg');
+    tx=Math.max(-.5,Math.min(.5,(event.clientX-box.left)/box.width-.5));
+    ty=Math.max(-.5,Math.min(.5,(event.clientY-box.top)/box.height-.5));
+    queue3d();
   },{passive:true});
-  hero.addEventListener('pointerleave',()=>{
-    frame.style.setProperty('--tilt-x','0deg');
-    frame.style.setProperty('--tilt-y','0deg');
-  });
+  hero.addEventListener('pointerleave',()=>{tx=0;ty=0;queue3d();});
   window.addEventListener('scroll',()=>{
     if(queued || !canMove())return;
     queued=requestAnimationFrame(()=>{
