@@ -4,6 +4,12 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js">
+<link rel="preload" as="fetch" type="model/gltf-binary" crossorigin href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/Xbot.glb">
+<script>window.__avatarData=fetch("https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/Xbot.glb").then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();});window.__avatarData.catch(()=>{});</script>
 
 <title>Sai Ravi Teja Dasu | Principal/Lead Forward Deployed AI Engineer</title>
 <meta content="Sai Ravi Teja Dasu — Principal/Lead Forward Deployed AI Engineer at Turing, deployed with Apollo Global Management. Agentic AI, RAG, and production machine learning." name="description"/>
@@ -249,6 +255,7 @@ h1,.section h2{text-shadow:0 2px 0 rgba(34,211,238,.25),0 6px 24px rgba(129,140,
 .avatar-loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
 .character-caption{background:rgba(10,10,25,.55);border:1px solid rgba(255,255,255,.14);border-radius:99px;padding:7px 12px;left:50%;right:auto;transform:translateX(-50%) translateZ(85px);white-space:nowrap;backdrop-filter:blur(8px)}
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body id="top">
 
@@ -513,7 +520,6 @@ if('IntersectionObserver' in window&&!red.matches){els.forEach(e=>e.classList.ad
 })();
 </script>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -521,8 +527,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const box=document.getElementById('avatar3d');
 if(box){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.15;
@@ -546,7 +552,7 @@ if(box){
   controls.autoRotate=!reduced.matches;controls.autoRotateSpeed=1.1;
   controls.addEventListener('start',()=>{controls.autoRotate=false;});
   let mixer=null,model=null;
-  new GLTFLoader().load('https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/Xbot.glb',gltf=>{
+  const onModel=gltf=>{
     model=gltf.scene;
     model.traverse(o=>{if(o.isMesh){o.frustumCulled=false;}});
     scene.add(model);
@@ -554,10 +560,13 @@ if(box){
     const idle=gltf.animations.find(a=>/idle/i.test(a.name))||gltf.animations[0];
     if(idle)mixer.clipAction(idle).play();
     box.querySelector('.avatar-loading')?.remove();
-  },undefined,()=>{
+  };
+  const onErr=()=>{
     const el=box.querySelector('.avatar-loading');
     if(el)el.textContent='3D avatar could not load — check connection';
-  });
+  };
+  // Model bytes were fetched in <head> in parallel with page load; parse from memory.
+  window.__avatarData.then(buf=>new GLTFLoader().parseAsync(buf,'')).then(onModel).catch(onErr);
   box.addEventListener('keydown',e=>{
     if(!model)return;
     if(e.key==='ArrowLeft'){model.rotation.y-=.25;e.preventDefault();}
