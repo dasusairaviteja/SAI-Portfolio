@@ -4,10 +4,12 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js">
 <link rel="preload" as="fetch" type="model/gltf-binary" crossorigin href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/Xbot.glb">
 <script>window.__avatarData=fetch("https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/Xbot.glb").then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();});window.__avatarData.catch(()=>{});</script>
 
@@ -255,7 +257,6 @@ h1,.section h2{text-shadow:0 2px 0 rgba(34,211,238,.25),0 6px 24px rgba(129,140,
 .avatar-loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
 .character-caption{background:rgba(10,10,25,.55);border:1px solid rgba(255,255,255,.14);border-radius:99px;padding:7px 12px;left:50%;right:auto;transform:translateX(-50%) translateZ(85px);white-space:nowrap;backdrop-filter:blur(8px)}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body id="top">
 
@@ -565,8 +566,14 @@ if(box){
     const el=box.querySelector('.avatar-loading');
     if(el)el.textContent='3D avatar could not load — check connection';
   };
-  // Model bytes were fetched in <head> in parallel with page load; parse from memory.
-  window.__avatarData.then(buf=>new GLTFLoader().parseAsync(buf,'')).then(onModel).catch(onErr);
+  // Model bytes were fetched in <head> in parallel; fall back to direct loads if that failed.
+  const loader=new GLTFLoader();
+  const direct=url=>new Promise((res,rej)=>loader.load(url,res,undefined,rej));
+  Promise.resolve(window.__avatarData)
+    .then(buf=>loader.parseAsync(buf,''))
+    .catch(()=>direct('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/Xbot.glb'))
+    .catch(()=>direct('https://raw.githubusercontent.com/mrdoob/three.js/r160/examples/models/gltf/Xbot.glb'))
+    .then(onModel).catch(onErr);
   box.addEventListener('keydown',e=>{
     if(!model)return;
     if(e.key==='ArrowLeft'){model.rotation.y-=.25;e.preventDefault();}
